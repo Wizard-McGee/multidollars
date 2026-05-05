@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>MultiDollars!</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════
+   THEME SYSTEM — body gets exactly one theme-* class
+   ═══════════════════════════════════════════════ */
+body.theme-space  { --bg:#0b0c1e; --card:#131530; --card2:#1b2050; }
+body.theme-ocean  { --bg:#071e3d; --card:#0a2a50; --card2:#0d3a6e; }
+body.theme-forest { --bg:#0b1f0e; --card:#122a14; --card2:#183b1b; }
+body.theme-sunset { --bg:#1f0a0a; --card:#2e1010; --card2:#3d1818; }
+
+/* ─── BASE ─── */
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+
+body {
+  font-family:'Nunito',sans-serif;
+  background:var(--bg,#0b0c1e);
+  color:#eaf4ff;
+  min-height:100vh;
+  min-height:-webkit-fill-available;
+  overflow-x:hidden;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  transition:background 0.5s;
+}
+
+/* Starfield — only shown on space theme */
+body.theme-space::before {
+  content:'';
+  position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:
+    radial-gradient(1px 1px at 15% 20%, rgba(255,255,255,.7) 0%, transparent 100%),
+    radial-gradient(1px 1px at 55%  8%, rgba(255,255,255,.6) 0%, transparent 100%),
+    radial-gradient(2px 2px at 75% 55%, rgba(255,255,255,.5) 0%, transparent 100%),
+    radial-gradient(1px 1px at 38% 78%, rgba(255,255,255,.6) 0%, transparent 100%),
+    radial-gradient(1px 1px at 88% 35%, rgba(255,255,255,.5) 0%, transparent 100%),
+    radial-gradient(2px 2px at  5% 60%, rgba(200,180,255,.4) 0%, transparent 100%),
+    radial-gradient(1px 1px at 92% 70%, rgba(255,255,255,.4) 0%, transparent 100%),
+    radial-gradient(3px 3px at 50% 50%, rgba(160,130,255,.12) 0%, transparent 100%);
+}
+
+/* Ocean shimmer */
+body.theme-ocean::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(ellipse at 50% 110%, rgba(0,180,255,.18) 0%, transparent 60%),
+    radial-gradient(ellipse at 20%  80%, rgba(0,100,200,.12) 0%, transparent 50%),
+    radial-gradient(ellipse at 80%  90%, rgba(0,200,180,.10) 0%, transparent 50%);
+  animation:oceanShimmer 6s ease-in-out infinite alternate;
+}
+@keyframes oceanShimmer { from{opacity:.7} to{opacity:1} }
+
+/* Forest glow */
+body.theme-forest::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(ellipse at 30%   0%, rgba(50,200,50,.10)  0%, transparent 60%),
+    radial-gradient(ellipse at 70% 100%, rgba(20,120,20,.12)  0%, transparent 60%),
+    radial-gradient(ellipse at 10%  50%, rgba(80,180,60,.07)  0%, transparent 50%);
+}
+
+/* Sunset glow */
+body.theme-sunset::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(ellipse at 50%   0%, rgba(255,100,0,.18)  0%, transparent 55%),
+    radial-gradient(ellipse at 90%  20%, rgba(255,60,60,.12)  0%, transparent 45%),
+    radial-gradient(ellipse at 10%  30%, rgba(255,150,0,.10)  0%, transparent 45%);
+}
+
+/* ─── LAYOUT ─── */
+.app {
+  width:100%; max-width:420px; min-height:100vh;
+  display:flex; flex-direction:column;
+  position:relative; z-index:1;
+  padding-bottom:20px;
+}
+
+/* ─── HEADER ─── */
+.header {
+  padding:16px 20px 12px;
+  display:flex; justify-content:space-between; align-items:center;
+  /* mobile: static in flow */
+  position: static;
+  width: 100%;
+}
+.title {
+  font-family:'Fredoka One',cursive; font-size:28px; letter-spacing:1px;
+  background:linear-gradient(135deg,#F1C40F,#ff9f43);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+.wallet {
+  display:flex; align-items:center; gap:8px;
+  background:linear-gradient(135deg,#2d5016,#4a8a1e);
+  border:2px solid #2ECC71; border-radius:20px;
+  padding:8px 14px; font-weight:800; font-size:18px; color:#fff;
+  box-shadow:0 0 12px rgba(46,204,113,.3);
+}
+.wallet.bounce { animation:walletBounce .4s ease; }
+@keyframes walletBounce {
+  0%{transform:scale(1)} 40%{transform:scale(1.25) rotate(-3deg)}
+  70%{transform:scale(.95) rotate(2deg)} 100%{transform:scale(1)}
+}
+
+/* ─── SCREENS ─── */
+.screen { display:none; flex-direction:column; align-items:center; padding:0 20px; flex:1; }
+.screen.active { display:flex; }
+.content-area { flex:1; width:100%; padding-bottom:75px; }
+
+/* ─── HOME ─── */
+.map-intro { text-align:center; padding:6px 0 14px; }
+.map-intro h2 { font-family:'Fredoka One',cursive; font-size:20px; color:#F1C40F; margin-bottom:4px; }
+.map-intro p  { font-size:13px; color:#8899aa; }
+
+.overall-progress-wrap { width:100%; margin-bottom:16px; }
+.overall-progress-label {
+  display:flex; justify-content:space-between;
+  font-size:12px; font-weight:700; color:#8899aa; margin-bottom:6px;
+}
+.overall-progress-label span:last-child { color:#F1C40F; }
+.overall-bar-track {
+  width:100%; height:14px; border-radius:10px; overflow:hidden;
+  border:1px solid var(--card2,#1b2050);
+  background:var(--card,#131530);
+}
+.overall-bar-fill {
+  height:100%;
+  background:linear-gradient(90deg,#2ECC71,#F1C40F);
+  border-radius:10px; transition:width .5s ease;
+}
+
+.levels-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; width:100%; }
+
+.level-card {
+  background:var(--card,#131530);
+  border-radius:16px; padding:16px 10px; text-align:center;
+  border:2px solid transparent; cursor:pointer;
+  transition:transform .15s, border-color .15s, box-shadow .15s;
+  position:relative; overflow:hidden;
+}
+.level-card.unlocked { border-color:#2ECC71; background:linear-gradient(135deg,#0d2b1a,#163d23); }
+.level-card.next-up  {
+  border-color:#F1C40F; background:linear-gradient(135deg,#2b2000,#3d3000);
+  animation:pulse 2s infinite;
+}
+.level-card.locked { opacity:.4; cursor:default; }
+@keyframes pulse {
+  0%,100%{box-shadow:0 0 15px rgba(241,196,15,.3)}
+  50%    {box-shadow:0 0 30px rgba(241,196,15,.65)}
+}
+.level-card:not(.locked):active { transform:scale(.93); }
+.level-num   { font-family:'Fredoka One',cursive; font-size:28px; line-height:1; margin-bottom:4px; }
+.level-label { font-size:11px; font-weight:700; color:#8899aa; text-transform:uppercase; letter-spacing:.5px; }
+.level-times { font-size:13px; font-weight:600; margin-top:4px; opacity:.8; }
+.lock-icon   { font-size:22px; margin-bottom:4px; }
+.cost-badge  {
+  position:absolute; bottom:5px; right:5px;
+  background:#F1C40F; color:#000; font-size:9px; font-weight:800;
+  border-radius:8px; padding:2px 5px;
+}
+.level-progress-bar {
+  width:100%; height:4px; background:rgba(255,255,255,.12);
+  border-radius:4px; margin-top:7px; overflow:hidden;
+}
+.level-progress-fill {
+  height:100%; background:linear-gradient(90deg,#2ECC71,#27efaf);
+  border-radius:4px;
+}
+.level-progress-txt {
+  font-size:9px; font-weight:700; color:#2ECC71;
+  margin-top:3px; opacity:.85;
+}
+.req-row {
+  font-size:9px; font-weight:700; color:#8899aa;
+  margin-top:3px; line-height:1.3;
+}
+
+/* ─── QUIZ ─── */
+.quiz-top {
+  width:100%; display:flex; justify-content:space-between; align-items:center;
+  padding:8px 0 14px;
+}
+.back-btn {
+  background:var(--card2,#1b2050); border:none; color:#eaf4ff;
+  font-family:'Nunito',sans-serif; font-size:15px; font-weight:700;
+  padding:8px 16px; border-radius:12px; cursor:pointer;
+}
+.quiz-info { display:flex; align-items:center; gap:8px; }
+.streak-box {
+  display:flex; align-items:center; gap:5px; font-weight:700; font-size:14px;
+  background:var(--card2,#1b2050); padding:8px 12px; border-radius:12px;
+}
+.multiplier-box {
+  font-weight:800; font-size:13px;
+  background:linear-gradient(135deg,#3d2000,#6b3800);
+  border:1px solid #F1C40F; color:#F1C40F;
+  padding:8px 10px; border-radius:12px; display:none;
+}
+.multiplier-box.show { display:block; }
+
+/* question progress (Q x of 10) */
+.quiz-progress-wrap { width:100%; margin-bottom:8px; }
+.quiz-progress-label {
+  display:flex; justify-content:space-between;
+  font-size:11px; font-weight:700; color:#8899aa; margin-bottom:5px;
+}
+.quiz-bar-track {
+  width:100%; height:8px; border-radius:8px; overflow:hidden;
+  background:var(--card,#131530); margin-bottom:20px;
+}
+.quiz-bar-fill {
+  height:100%; background:linear-gradient(90deg,#2ECC71,#27efaf);
+  border-radius:8px; transition:width .4s ease;
+}
+
+.question-card {
+  width:100%; background:var(--card,#131530); border-radius:24px;
+  padding:30px 24px; text-align:center;
+  border:2px solid var(--card2,#1b2050); margin-bottom:28px;
+  position:relative; overflow:hidden;
+}
+.question-card::before {
+  content:''; position:absolute; top:-40px; right:-40px;
+  width:120px; height:120px;
+  background:radial-gradient(circle,rgba(241,196,15,.08),transparent);
+  border-radius:50%;
+}
+.review-badge {
+  display:inline-block;
+  background:rgba(155,89,182,.25); border:1px solid #9B59B6; color:#9B59B6;
+  font-size:11px; font-weight:800; border-radius:8px; padding:3px 8px;
+  margin-bottom:8px; text-transform:uppercase; letter-spacing:.5px;
+}
+.question-label { font-size:13px; font-weight:700; color:#8899aa; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; }
+.question-text  { font-family:'Fredoka One',cursive; font-size:52px; letter-spacing:2px; line-height:1; }
+.question-text span { color:#F1C40F; }
+.reward-hint { margin-top:12px; font-size:13px; color:#2ECC71; font-weight:700; }
+
+/* ─── POWERUP BAR ─── */
+.powerup-bar {
+  display:flex; gap:10px; justify-content:flex-end;
+  width:100%; margin-bottom:12px; min-height:36px;
+}
+.pu-btn {
+  display:flex; align-items:center; gap:5px;
+  background:rgba(241,196,15,.12); border:1.5px solid #F1C40F; color:#F1C40F;
+  font-family:'Nunito',sans-serif; font-weight:800; font-size:14px;
+  border-radius:12px; padding:7px 14px; cursor:pointer;
+  transition:background .15s, transform .1s;
+}
+.pu-btn:active { transform:scale(.93); }
+.pu-btn:disabled { opacity:.3; cursor:default; }
+.pu-btn.hint-used { border-color:#8899aa; color:#8899aa; background:transparent; }
+
+/* greyed-out wrong choice after hint */
+.choice-btn.greyed {
+  opacity:.28; pointer-events:none;
+}
+
+/* speed bonus flash */
+.speed-banner {
+  position:fixed; top:80px; left:50%; transform:translateX(-50%) scale(0);
+  background:linear-gradient(135deg,#ff9f43,#F1C40F);
+  color:#000; font-family:'Fredoka One',cursive; font-size:22px;
+  border-radius:18px; padding:14px 28px; z-index:250; white-space:nowrap;
+  box-shadow:0 4px 24px rgba(241,196,15,.5);
+  animation:speedPop .7s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+@keyframes speedPop {
+  0%  {transform:translateX(-50%) scale(0); opacity:0}
+  60% {transform:translateX(-50%) scale(1.08); opacity:1}
+  100%{transform:translateX(-50%) scale(1); opacity:1}
+}
+
+.choices { display:grid; grid-template-columns:1fr 1fr; gap:14px; width:100%; }
+.choice-btn {
+  background:var(--card,#131530); border:2px solid var(--card2,#1b2050);
+  border-radius:18px; padding:22px 10px;
+  font-family:'Fredoka One',cursive; font-size:32px; color:#eaf4ff;
+  cursor:pointer; transition:transform .12s, border-color .12s, background .12s;
+}
+.choice-btn:active { transform:scale(.93); }
+.choice-btn.correct { background:linear-gradient(135deg,#0d2b1a,#1e5c30); border-color:#2ECC71; color:#2ECC71; animation:correctPop .4s ease; }
+.choice-btn.wrong   { background:linear-gradient(135deg,#2b0d0d,#5c1e1e); border-color:#E74C3C; color:#E74C3C; animation:shake .4s ease; }
+@keyframes correctPop { 0%{transform:scale(1)} 50%{transform:scale(1.08)} 100%{transform:scale(1)} }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+/* ─── OVERLAY ─── */
+.overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,.72);
+  z-index:100; display:flex; align-items:center; justify-content:center; padding:20px;
+  backdrop-filter:blur(4px); opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.overlay.show { opacity:1; pointer-events:all; }
+.result-card {
+  background:var(--card,#131530); border-radius:28px; padding:38px 28px;
+  text-align:center; width:100%; max-width:340px;
+  border:2px solid #F1C40F; box-shadow:0 0 40px rgba(241,196,15,.2);
+  transform:scale(.8); transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+}
+.overlay.show .result-card { transform:scale(1); }
+.result-emoji  { font-size:62px; margin-bottom:10px; display:block; }
+.result-title  { font-family:'Fredoka One',cursive; font-size:28px; margin-bottom:6px; }
+.result-sub    { font-size:14px; color:#8899aa; margin-bottom:20px; }
+.result-earned { font-family:'Fredoka One',cursive; font-size:36px; color:#F1C40F; margin-bottom:22px; }
+.primary-btn {
+  display:block; width:100%;
+  background:linear-gradient(135deg,#F1C40F,#ff9f43);
+  color:#000; font-family:'Fredoka One',cursive; font-size:21px;
+  border:none; border-radius:16px; padding:15px; cursor:pointer; transition:transform .12s;
+}
+.primary-btn:active { transform:scale(.96); }
+.unlock-card { border-color:#9B59B6 !important; box-shadow:0 0 40px rgba(155,89,182,.3) !important; }
+
+/* ─── FLOATING COINS ─── */
+.coin-float {
+  position:fixed; font-size:22px; font-family:'Fredoka One',cursive; color:#F1C40F;
+  pointer-events:none; z-index:200;
+  animation:floatUp 1.2s ease forwards;
+  text-shadow:0 0 10px rgba(241,196,15,.8);
+}
+@keyframes floatUp { 0%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-120px) scale(1.4)} }
+.confetti-piece {
+  position:fixed; width:10px; height:10px; border-radius:2px;
+  pointer-events:none; z-index:300; animation:confettiFall 1.5s ease forwards;
+}
+@keyframes confettiFall { 0%{transform:translateY(0) rotate(0deg);opacity:1} 100%{transform:translateY(100vh) rotate(720deg);opacity:0} }
+
+/* ─── STORE ─── */
+.screen-header { text-align:center; padding:8px 0 20px; }
+.screen-header h2 { font-family:'Fredoka One',cursive; font-size:24px; color:#F1C40F; }
+.screen-header p  { font-size:13px; color:#8899aa; margin-top:4px; }
+.store-section-title { width:100%; font-size:11px; font-weight:800; color:#8899aa; text-transform:uppercase; letter-spacing:1px; margin:8px 0 10px; }
+.store-item {
+  width:100%; background:var(--card,#131530);
+  border:2px solid var(--card2,#1b2050); border-radius:18px;
+  padding:16px 18px; margin-bottom:10px;
+  display:flex; align-items:center; gap:14px; transition:border-color .2s;
+}
+.store-item.owned       { border-color:#2ECC71; opacity:.7; }
+.store-item.active-theme{ border-color:#3498DB; }
+.store-icon { font-size:34px; }
+.store-info { flex:1; }
+.store-name { font-weight:800; font-size:15px; }
+.store-desc { font-size:11px; color:#8899aa; margin-top:2px; }
+.store-btn {
+  font-family:'Fredoka One',cursive; font-size:15px;
+  background:rgba(241,196,15,.1); border:1px solid #F1C40F; color:#F1C40F;
+  border-radius:10px; padding:6px 10px; white-space:nowrap; cursor:pointer;
+}
+.store-btn.owned-tag  { color:#2ECC71; border-color:#2ECC71; background:rgba(46,204,113,.1);  cursor:default; font-size:12px; }
+.store-btn.active-tag { color:#3498DB; border-color:#3498DB; background:rgba(52,152,219,.1);  cursor:default; font-size:12px; }
+.store-btn.equip-tag  { color:#9B59B6; border-color:#9B59B6; background:rgba(155,89,182,.1);  font-size:12px; }
+
+/* ─── STATS ─── */
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; width:100%; margin-bottom:20px; }
+.stat-card  { background:var(--card,#131530); border-radius:16px; padding:18px; text-align:center; border:1px solid var(--card2,#1b2050); }
+.stat-val   { font-family:'Fredoka One',cursive; font-size:30px; color:#F1C40F; }
+.stat-label { font-size:12px; color:#8899aa; margin-top:4px; }
+
+/* ─── NAV ─── */
+.nav {
+  position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+  width:100%; max-width:420px;
+  background:var(--card,#131530); border-top:1px solid var(--card2,#1b2050);
+  display:flex; z-index:50;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.nav-btn {
+  flex:1; background:none; border:none; color:#8899aa;
+  font-family:'Nunito',sans-serif; font-size:11px; font-weight:700;
+  padding:12px 4px 10px; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:3px; transition:color .15s;
+}
+.nav-btn.active { color:#F1C40F; }
+.nav-icon { font-size:22px; }
+
+/* ═══════════════════════════════════════════════
+   TABLET / iPAD  ≥ 768px
+   ═══════════════════════════════════════════════ */
+@media (min-width: 768px) {
+
+  /* Body becomes a flex row to allow sidebar nav */
+  body {
+    align-items: stretch;
+  }
+
+  /* Full-width outer shell */
+  .app {
+    max-width: 100%;
+    flex-direction: row;
+    min-height: 100vh;
+  }
+
+  /* ── SIDEBAR NAV ── */
+  .nav {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 100px;
+    max-width: none;
+    flex-direction: column;
+    justify-content: center;
+    border-top: none;
+    border-right: 1px solid var(--card2,#1b2050);
+    transform: none;
+    padding-bottom: 0;
+    padding-left: env(safe-area-inset-left, 0px);
+    gap: 8px;
+  }
+
+  .nav-btn {
+    padding: 18px 8px;
+    font-size: 12px;
+    gap: 6px;
+  }
+
+  .nav-icon { font-size: 28px; }
+
+  /* ── CONTENT AREA ── */
+  .content-area {
+    margin-left: 100px;   /* clear the sidebar */
+    padding-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    margin-left: 100px;
+    padding: 22px 40px 16px;
+    width: calc(100% - 100px);
+    position: fixed;
+    top: 0;
+    left: 0;
+    background: var(--bg,#0b0c1e);
+    z-index: 40;
+    border-bottom: 1px solid var(--card2,#1b2050);
+  }
+
+  .title { font-size: 36px; }
+
+  .wallet {
+    font-size: 22px;
+    padding: 10px 20px;
+    border-radius: 24px;
+  }
+
+  /* Content needs top padding to clear fixed header */
+  .content-area {
+    padding-top: 80px;
+  }
+
+  /* ── SCREENS ── */
+  .screen {
+    width: 100%;
+    max-width: 760px;
+    padding: 0 32px;
+  }
+
+  /* ── HOME ── */
+  .map-intro h2 { font-size: 28px; }
+  .map-intro p  { font-size: 16px; }
+
+  .overall-bar-track { height: 18px; }
+  .overall-progress-label { font-size: 14px; }
+
+  /* 4-column grid on iPad */
+  .levels-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .level-card { padding: 22px 14px; border-radius: 20px; }
+  .level-num  { font-size: 38px; }
+  .level-label{ font-size: 13px; }
+  .level-times{ font-size: 15px; }
+  .level-progress-txt { font-size: 11px; }
+  .req-row    { font-size: 11px; }
+  .cost-badge { font-size: 11px; padding: 3px 7px; }
+  .lock-icon  { font-size: 30px; }
+
+  /* ── QUIZ ── */
+  .back-btn { font-size: 18px; padding: 10px 22px; }
+
+  .streak-box {
+    font-size: 18px;
+    padding: 10px 18px;
+  }
+
+  .multiplier-box {
+    font-size: 16px;
+    padding: 10px 14px;
+  }
+
+  .quiz-bar-track { height: 12px; margin-bottom: 28px; }
+  .quiz-progress-label { font-size: 14px; margin-bottom: 8px; }
+
+  .question-card {
+    padding: 48px 40px;
+    border-radius: 32px;
+    margin-bottom: 36px;
+  }
+
+  .question-label { font-size: 17px; }
+  .question-text  { font-size: 88px; letter-spacing: 6px; }
+  .reward-hint    { font-size: 17px; margin-top: 18px; }
+  .review-badge   { font-size: 13px; padding: 5px 12px; }
+
+  /* 2×2 choice grid stays but buttons are bigger */
+  .choices { gap: 20px; }
+  .choice-btn {
+    font-size: 48px;
+    padding: 32px 16px;
+    border-radius: 24px;
+    border-width: 3px;
+  }
+
+  .pu-btn { font-size: 17px; padding: 10px 20px; }
+
+  /* ── OVERLAY ── */
+  .result-card {
+    max-width: 480px;
+    padding: 52px 44px;
+  }
+  .result-emoji  { font-size: 80px; }
+  .result-title  { font-size: 38px; }
+  .result-sub    { font-size: 18px; }
+  .result-earned { font-size: 48px; margin-bottom: 28px; }
+  .primary-btn   { font-size: 26px; padding: 18px; }
+
+  /* ── STORE ── */
+  .screen-header h2 { font-size: 32px; }
+  .screen-header p  { font-size: 16px; }
+  .store-section-title { font-size: 13px; }
+  .store-item { padding: 20px 24px; border-radius: 22px; margin-bottom: 14px; }
+  .store-icon { font-size: 44px; }
+  .store-name { font-size: 18px; }
+  .store-desc { font-size: 14px; }
+  .store-btn  { font-size: 18px; padding: 8px 16px; }
+
+  /* ── STATS ── */
+  /* 3-column stats grid on iPad */
+  .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .stat-val   { font-size: 38px; }
+  .stat-label { font-size: 14px; }
+
+  /* ── SPEED BANNER ── */
+  .speed-banner { font-size: 28px; padding: 18px 40px; }
+
+  /* ── COINS ── */
+  .coin-float { font-size: 28px; }
+}
+
+/* ═══════════════════════════════════════════════
+   LARGE iPAD PRO  ≥ 1024px
+   ═══════════════════════════════════════════════ */
+@media (min-width: 1024px) {
+  .nav { width: 120px; }
+  .header { margin-left: 120px; width: calc(100% - 120px); }
+  .content-area { margin-left: 120px; }
+
+  .screen { max-width: 860px; }
+
+  /* 4 column home grid still but more padding */
+  .levels-grid { gap: 20px; }
+  .level-card  { padding: 28px 18px; }
+
+  .question-text { font-size: 108px; }
+  .choice-btn    { font-size: 56px; padding: 38px 20px; }
+}
+/* ═══════════════════════════════════════════════
+   LOGIN SCREEN
+   ═══════════════════════════════════════════════ */
+#loginScreen {
+  position: fixed; inset: 0; z-index: 999;
+  background: var(--bg, #0b0c1e);
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+}
+#loginScreen.hidden { display: none; }
+
+.login-wrap {
+  display: flex; flex-direction: column; align-items: center;
+  width: 100%; max-width: 480px;
+}
+
+.login-logo {
+  font-size: 64px; margin-bottom: 4px;
+  animation: logoBob 2s ease-in-out infinite;
+}
+@keyframes logoBob {
+  0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)}
+}
+
+.login-title {
+  font-family:'Fredoka One',cursive; font-size: 40px;
+  background:linear-gradient(135deg,#F1C40F,#ff9f43);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  margin-bottom: 6px;
+}
+
+.login-sub {
+  font-size: 16px; color: #8899aa; margin-bottom: 32px;
+}
+
+/* User selection cards */
+.user-cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.user-card {
+  background: var(--card,#131530);
+  border: 2px solid var(--card2,#1b2050);
+  border-radius: 20px;
+  padding: 28px 16px 22px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform .15s, border-color .2s, box-shadow .2s;
+}
+.user-card:active { transform: scale(.93); }
+.user-card:hover  { border-color: #F1C40F; box-shadow: 0 0 18px rgba(241,196,15,.25); }
+
+.user-card.guest-card {
+  border-style: dashed;
+  opacity: .75;
+}
+.user-card.guest-card:hover { border-color: #8899aa; box-shadow: none; opacity: 1; }
+
+.user-card-avatar { font-size: 42px; margin-bottom: 10px; }
+.user-card-name   {
+  font-family:'Fredoka One',cursive; font-size: 20px; color: #eaf4ff;
+}
+.user-card-hint   { font-size: 11px; color: #8899aa; margin-top: 4px; }
+
+/* PIN panel */
+.pin-panel {
+  width: 100%;
+  display: flex; flex-direction: column; align-items: center;
+  animation: fadeIn .2s ease;
+}
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+.pin-avatar { font-size: 52px; margin-bottom: 8px; }
+.pin-name   {
+  font-family:'Fredoka One',cursive; font-size: 26px; color: #eaf4ff; margin-bottom: 20px;
+}
+
+/* Password input */
+.pw-input {
+  width: 100%;
+  max-width: 320px;
+  background: var(--card,#131530);
+  border: 2px solid var(--card2,#1b2050);
+  border-radius: 16px;
+  color: #eaf4ff;
+  font-family: 'Nunito', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  padding: 16px 20px;
+  text-align: center;
+  outline: none;
+  margin-bottom: 12px;
+  transition: border-color .2s;
+  -webkit-appearance: none;
+}
+.pw-input:focus {
+  border-color: #F1C40F;
+  box-shadow: 0 0 12px rgba(241,196,15,.25);
+}
+.pw-input::placeholder { color: #8899aa; font-weight: 600; font-size: 16px; }
+
+.pw-actions {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  max-width: 320px;
+  margin-top: 4px;
+}
+.pw-btn {
+  flex: 1;
+  font-family: 'Fredoka One', cursive;
+  font-size: 18px;
+  border: none;
+  border-radius: 14px;
+  padding: 14px 10px;
+  cursor: pointer;
+  transition: transform .1s, opacity .15s;
+}
+.pw-btn:active { transform: scale(.94); }
+.pw-cancel {
+  background: var(--card2,#1b2050);
+  color: #eaf4ff;
+}
+.pw-submit {
+  background: linear-gradient(135deg,#F1C40F,#ff9f43);
+  color: #000;
+}
+
+.pin-error {
+  font-size: 14px; color: #E74C3C; font-weight: 700;
+  min-height: 22px; margin-bottom: 8px;
+  width: 100%; max-width: 320px; text-align: center;
+}
+
+/* Switch user button in header */
+.switch-user-btn {
+  background: var(--card2,#1b2050);
+  border: none; color: #eaf4ff;
+  font-family:'Nunito',sans-serif; font-size: 13px; font-weight: 700;
+  padding: 7px 12px; border-radius: 12px; cursor: pointer;
+  white-space: nowrap;
+}
+
+/* ── Login screen tablet adjustments ── */
+@media (min-width: 768px) {
+  .login-logo  { font-size: 80px; }
+  .login-title { font-size: 56px; }
+  .login-sub   { font-size: 20px; margin-bottom: 40px; }
+  .user-cards  { grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .user-card   { padding: 36px 20px 28px; border-radius: 24px; }
+  .user-card-avatar { font-size: 54px; }
+  .user-card-name   { font-size: 24px; }
+  .pin-name    { font-size: 32px; }
+  .pin-avatar  { font-size: 64px; }
+  .pw-input    { font-size: 26px; padding: 20px 24px; max-width: 400px; }
+  .pw-actions  { max-width: 400px; }
+  .pw-btn      { font-size: 22px; padding: 18px; }
+}
+</style>
+<body class="theme-space">
+
+<!-- ═══════════════════════════════════════
+     LOGIN SCREEN  (shown before app)
+     ═══════════════════════════════════════ -->
+<div id="loginScreen">
+  <div class="login-wrap">
+    <div class="login-logo">💵</div>
+    <h1 class="login-title">MultiDollars!</h1>
+    <p class="login-sub">Who's playing?</p>
+
+    <div class="user-cards" id="userCards">
+      <!-- filled by JS -->
+    </div>
+
+    <!-- Password entry panel (hidden until a user is tapped) -->
+    <div class="pin-panel" id="pinPanel" style="display:none">
+      <div class="pin-avatar" id="pinAvatar">👧</div>
+      <div class="pin-name"   id="pinName">Hannah</div>
+      <input
+        type="password"
+        id="pwInput"
+        class="pw-input"
+        placeholder="Enter password"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="none"
+        spellcheck="false"
+        oninput="onPwInput()"
+        onkeydown="onPwKey(event)"
+      />
+      <div class="pin-error" id="pinError"></div>
+      <div class="pw-actions">
+        <button class="pw-btn pw-cancel" onclick="pinCancel()">← Back</button>
+        <button class="pw-btn pw-submit" onclick="submitPassword()">Sign In →</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="title">💵 MultiDollars!</div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button class="switch-user-btn" id="switchUserBtn" onclick="switchUser()">👤 <span id="currentUserLabel"></span></button>
+      <div class="wallet" id="walletDisplay">
+        <span>💰</span><span id="walletAmt">0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="content-area">
+
+    <!-- HOME -->
+    <div class="screen active" id="homeScreen">
+      <div class="map-intro">
+        <h2>🗺️ Your Multiplication Journey</h2>
+        <p>Earn MultiDollars to unlock every times table!</p>
+      </div>
+      <div class="overall-progress-wrap">
+        <div class="overall-progress-label">
+          <span>Overall Progress</span>
+          <span id="overallText">1 / 12 Levels</span>
+        </div>
+        <div class="overall-bar-track">
+          <div class="overall-bar-fill" id="overallFill" style="width:8.33%"></div>
+        </div>
+      </div>
+      <div class="levels-grid" id="levelsGrid"></div>
+    </div>
+
+    <!-- QUIZ -->
+    <div class="screen" id="quizScreen">
+      <div class="quiz-top">
+        <button class="back-btn" onclick="goHome()">← Back</button>
+        <div class="quiz-info">
+          <div class="multiplier-box" id="multiplierBox">×2 💰</div>
+          <div class="streak-box">🔥 <span id="streakCount">0</span></div>
+        </div>
+      </div>
+      <div class="quiz-progress-wrap">
+        <div class="quiz-progress-label">
+          <span id="qLabel">Question 1 of 10</span>
+          <span id="qRight"></span>
+        </div>
+        <div class="quiz-bar-track">
+          <div class="quiz-bar-fill" id="quizBarFill" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="question-card">
+        <div class="review-badge" id="reviewBadge" style="display:none">🔁 Review Question</div>
+        <div class="question-label" id="questionLabel">What is...</div>
+        <div class="question-text" id="questionText">? × ?</div>
+        <div class="reward-hint" id="rewardHint"></div>
+      </div>
+      <!-- Power-up action bar (shown during quiz) -->
+      <div class="powerup-bar" id="powerupBar">
+        <button class="pu-btn" id="hintBtn" onclick="useHint()" title="Use Hint Pass">
+          💡 Hint <span id="hintCount"></span>
+        </button>
+      </div>
+
+      <div class="choices" id="choicesGrid"></div>
+    </div>
+
+    <!-- STORE -->
+    <div class="screen" id="storeScreen">
+      <div class="screen-header">
+        <h2>🏪 MultiDollar Store</h2>
+        <p>Spend your earnings on themes &amp; power-ups!</p>
+      </div>
+      <div id="storeItems" style="width:100%"></div>
+    </div>
+
+    <!-- STATS -->
+    <div class="screen" id="statsScreen">
+      <div class="screen-header">
+        <h2>📊 Your Stats</h2>
+        <p>Look how much you've learned!</p>
+      </div>
+      <div class="stats-grid" id="statsGrid"></div>
+    </div>
+
+  </div><!-- /content-area -->
+
+  <nav class="nav">
+    <button class="nav-btn active" id="navHome"  onclick="showScreen('home')"><span class="nav-icon">🗺️</span>Levels</button>
+    <button class="nav-btn"        id="navStore" onclick="showScreen('store')"><span class="nav-icon">🏪</span>Store</button>
+    <button class="nav-btn"        id="navStats" onclick="showScreen('stats')"><span class="nav-icon">📊</span>Stats</button>
+  </nav>
+</div>
+
+<!-- RESULT OVERLAY -->
+<div class="overlay" id="overlay">
+  <div class="result-card" id="resultCard">
+    <span class="result-emoji" id="rEmoji">🎉</span>
+    <div class="result-title"  id="rTitle">Correct!</div>
+    <div class="result-sub"    id="rSub"></div>
+    <div class="result-earned" id="rEarned"></div>
+    <button class="primary-btn" id="rBtn">Next →</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════════
+   CONSTANTS
+   ═══════════════════════════════════════════════ */
+const TOTAL_Q = 30;
+
+// Returns today's date string in US Eastern Time (e.g. "2025-05-04")
+function etDateString() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+}
+
+/* ═══════════════════════════════════════════════
+   USERS  (passwords stored lowercase for case-insensitive match)
+   ═══════════════════════════════════════════════ */
+const USERS = [
+  { id:'hannah', name:'Hannah', password:'alice1',   avatar:'👧', storageKey:'mdv4_hannah' },
+  { id:'avery',  name:'Avery',  password:'baller2',  avatar:'🌟', storageKey:'mdv4_avery'  },
+  { id:'emma',   name:'Emma',   password:'machine3', avatar:'🦋', storageKey:'mdv4_emma'   },
+  { id:'guest',  name:'Guest',  password:null,       avatar:'👤', storageKey:'mdv4_guest'  },
+];
+
+// Currently logged-in user (set after login)
+let CURRENT_USER = null;
+
+/* ═══════════════════════════════════════════════
+   LOGIN  UI
+   ═══════════════════════════════════════════════ */
+let pinTarget  = null;   // user object being authenticated
+
+function renderLoginScreen() {
+  const grid = document.getElementById('userCards');
+  grid.innerHTML = '';
+  USERS.forEach(u => {
+    const card = document.createElement('div');
+    card.className = 'user-card' + (u.id === 'guest' ? ' guest-card' : '');
+    card.innerHTML = `
+      <div class="user-card-avatar">${u.avatar}</div>
+      <div class="user-card-name">${u.name}</div>
+      <div class="user-card-hint">${u.id === 'guest' ? 'Resets daily' : 'Tap to sign in'}</div>`;
+    card.onclick = () => selectUser(u);
+    grid.appendChild(card);
+  });
+}
+
+function selectUser(u) {
+  if (u.id === 'guest') {
+    loginAs(u);
+    return;
+  }
+  // Show password panel
+  pinTarget  = u;
+  document.getElementById('userCards').style.display  = 'none';
+  document.getElementById('pinPanel').style.display   = 'flex';
+  document.getElementById('pinAvatar').textContent    = u.avatar;
+  document.getElementById('pinName').textContent      = u.name;
+  document.getElementById('pinError').textContent     = '';
+  const inp = document.getElementById('pwInput');
+  inp.value = '';
+  // Focus the input so the keyboard pops up automatically
+  setTimeout(() => inp.focus(), 100);
+}
+
+function onPwInput() {
+  // Clear error as they type
+  document.getElementById('pinError').textContent = '';
+}
+
+function onPwKey(e) {
+  // Allow Enter key to submit
+  if (e.key === 'Enter') submitPassword();
+}
+
+function submitPassword() {
+  if (!pinTarget) return;
+  const typed    = document.getElementById('pwInput').value.trim().toLowerCase();
+  const expected = pinTarget.password.toLowerCase();
+  if (typed === expected) {
+    loginAs(pinTarget);
+  } else {
+    document.getElementById('pinError').textContent = 'Incorrect password, try again!';
+    document.getElementById('pwInput').value = '';
+    document.getElementById('pwInput').focus();
+  }
+}
+
+function pinCancel() {
+  pinTarget = null;
+  document.getElementById('pwInput').value       = '';
+  document.getElementById('pinError').textContent = '';
+  document.getElementById('pinPanel').style.display  = 'none';
+  document.getElementById('userCards').style.display = 'grid';
+}
+
+function loginAs(u) {
+  CURRENT_USER = u;
+  loadUserState(u);
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('currentUserLabel').textContent = u.name;
+  applyTheme(S.activeTheme);
+  document.getElementById('walletAmt').textContent = S.wallet;
+  renderLevels();
+  showScreen('home');
+}
+
+function switchUser() {
+  // Save current user state before switching
+  if (CURRENT_USER) saveUserState();
+  CURRENT_USER = null;
+  SESSION_STREAK = 0;
+  correctTimestamps = [];
+  // Reset password panel
+  pinTarget = null;
+  document.getElementById('pwInput').value        = '';
+  document.getElementById('pinError').textContent = '';
+  document.getElementById('pinPanel').style.display  = 'none';
+  document.getElementById('userCards').style.display = 'grid';
+  // Show login screen
+  document.getElementById('loginScreen').classList.remove('hidden');
+  // Go back to home screen visually
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('homeScreen').classList.add('active');
+}
+
+/* ═══════════════════════════════════════════════
+   PER-USER STATE  LOAD / SAVE
+   ═══════════════════════════════════════════════ */
+function freshState() {
+  return {
+    wallet: 0,
+    unlockedLevels: [1],
+    ownedThemes: ['theme-space'],
+    activeTheme: 'theme-space',
+    powerups: { shield:0, hint:0, doubleday:0 },
+    levelProgress: {},
+    stats: { answered:0, correct:0, earned:0, highStreak:0 },
+  };
+}
+
+function loadUserState(u) {
+  let loaded;
+  try {
+    const raw = localStorage.getItem(u.storageKey);
+    loaded = raw ? Object.assign(freshState(), JSON.parse(raw)) : freshState();
+  } catch(_) {
+    loaded = freshState();
+  }
+
+  // Migration safety
+  if (!loaded.powerups)      loaded.powerups      = {shield:0,hint:0,doubleday:0};
+  if (!loaded.levelProgress) loaded.levelProgress = {};
+
+  // Guest: wipe progress if it's a new ET day
+  if (u.id === 'guest') {
+    const savedDate = loaded._guestDate || '';
+    if (savedDate !== etDateString()) {
+      loaded = freshState();
+      loaded._guestDate = etDateString();
+    }
+  }
+
+  S = loaded;
+}
+
+function saveUserState() {
+  if (!CURRENT_USER) return;
+  if (CURRENT_USER.id === 'guest') S._guestDate = etDateString();
+  try { localStorage.setItem(CURRENT_USER.storageKey, JSON.stringify(S)); } catch(_) {}
+}
+
+// Replace the old save() to always use the current user key
+function save() { saveUserState(); }
+
+const LEVELS = [
+  {id:1,  m:1,  name:'1× Table',  cost:0,   emoji:'🌱'},
+  {id:2,  m:2,  name:'2× Table',  cost:30,  emoji:'🌊'},
+  {id:3,  m:3,  name:'3× Table',  cost:60,  emoji:'🔮'},
+  {id:4,  m:4,  name:'4× Table',  cost:100, emoji:'🔥'},
+  {id:5,  m:5,  name:'5× Table',  cost:150, emoji:'⚡'},
+  {id:6,  m:6,  name:'6× Table',  cost:200, emoji:'🌀'},
+  {id:7,  m:7,  name:'7× Table',  cost:270, emoji:'🌟'},
+  {id:8,  m:8,  name:'8× Table',  cost:350, emoji:'💎'},
+  {id:9,  m:9,  name:'9× Table',  cost:450, emoji:'🔱'},
+  {id:10, m:10, name:'10× Table', cost:550, emoji:'🏆'},
+  {id:11, m:11, name:'11× Table', cost:680, emoji:'👑'},
+  {id:12, m:12, name:'12× Table', cost:800, emoji:'🦁'},
+];
+
+const THEMES = [
+  {id:'theme-space',  name:'Space',   desc:'Stars & galaxies (default)', price:0,   emoji:'🚀'},
+  {id:'theme-ocean',  name:'Ocean',   desc:'Deep sea atmosphere',         price:40,  emoji:'🌊'},
+  {id:'theme-forest', name:'Forest',  desc:'Ancient woodland vibes',      price:60,  emoji:'🌲'},
+  {id:'theme-sunset', name:'Sunset',  desc:'Warm desert dusk',            price:80,  emoji:'🌅'},
+];
+
+const POWERUPS = [
+  {id:'shield',     name:'Streak Shield',      desc:'Burns 1 shield per wrong attempt — can stack on same question', price:50,  emoji:'🛡️'},
+  {id:'hint',       name:'Hint Pass',           desc:'Tap 💡 during a question to grey out one wrong answer',         price:70,  emoji:'💡'},
+  {id:'doubleday',  name:'Double Day (20 Qs)',  desc:'Earn 2× dollars for your next 20 questions',                    price:120, emoji:'⚡'},
+];
+
+/* ═══════════════════════════════════════════════
+   STATE  (per-user, loaded on login)
+   ═══════════════════════════════════════════════ */
+let S = freshState();  // overwritten by loadUserState() at login
+
+// SESSION_STREAK persists across levels within one page session (in-memory only)
+let SESSION_STREAK = 0;
+
+// Speed bonus: track timestamps of recent correct answers
+// Award $50 when 5 correct answers happen within 20 seconds
+const SPEED_WINDOW_MS  = 20000;  // 20 seconds
+const SPEED_COUNT      = 5;
+const SPEED_BONUS      = 50;
+let correctTimestamps  = [];      // ring-buffer of recent correct answer times
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); } catch(_) {}
+}
+
+/* ═══════════════════════════════════════════════
+   THEME
+   ═══════════════════════════════════════════════ */
+function applyTheme(themeId) {
+  // Remove all theme-* classes then add the right one
+  document.body.className = '';
+  document.body.classList.add(themeId);
+}
+
+/* ═══════════════════════════════════════════════
+   WALLET + FX
+   ═══════════════════════════════════════════════ */
+function updateWallet(delta, x, y) {
+  S.wallet = Math.max(0, S.wallet + delta);
+  if (delta > 0) S.stats.earned += delta;
+  document.getElementById('walletAmt').textContent = S.wallet;
+  const w = document.getElementById('walletDisplay');
+  w.classList.remove('bounce');
+  void w.offsetWidth;
+  w.classList.add('bounce');
+  if (delta > 0 && x != null) spawnCoin(x, y, '+$' + delta);
+  save();
+}
+
+function spawnCoin(x, y, txt) {
+  const el = document.createElement('div');
+  el.className = 'coin-float';
+  el.textContent = txt;
+  el.style.left = (x - 20) + 'px';
+  el.style.top  = (y - 30) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1400);
+}
+
+function doConfetti(cx, cy) {
+  const cols = ['#F1C40F','#2ECC71','#3498DB','#E74C3C','#9B59B6','#ff9f43'];
+  for (let i = 0; i < 24; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `background:${cols[i%cols.length]};left:${cx+(Math.random()-.5)*230}px;top:${cy||280}px;animation-delay:${Math.random()*.35}s`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2200);
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   SCREEN ROUTING
+   ═══════════════════════════════════════════════ */
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const screens = {home:'homeScreen', store:'storeScreen', stats:'statsScreen'};
+  const navs    = {home:'navHome',    store:'navStore',    stats:'navStats'};
+  document.getElementById(screens[name]).classList.add('active');
+  document.getElementById(navs[name]).classList.add('active');
+  if (name === 'home')  renderLevels();
+  if (name === 'store') renderStore();
+  if (name === 'stats') renderStats();
+}
+
+/* ═══════════════════════════════════════════════
+   HOME / LEVELS
+   ═══════════════════════════════════════════════ */
+function renderLevels() {
+  const count = S.unlockedLevels.length;
+  const pct   = (count / 12) * 100;
+  document.getElementById('overallFill').style.width = pct + '%';
+  document.getElementById('overallText').textContent  = count + ' / 12 Levels';
+
+  const grid = document.getElementById('levelsGrid');
+  grid.innerHTML = '';
+
+  LEVELS.forEach(lvl => {
+    const unlocked = S.unlockedLevels.includes(lvl.id);
+    const isNext   = !unlocked && S.unlockedLevels.includes(lvl.id - 1);
+
+    const saved    = S.levelProgress[lvl.id];
+    const correct  = saved ? (saved.correctAnswered || 0) : 0;
+    const done     = levelCompleted(lvl.id);
+    const progressPct = Math.min(100, Math.round((correct / TOTAL_Q) * 100));
+    const showBar  = unlocked && correct > 0 && !done;
+
+    // For next-up card: what does the player still need?
+    const prevDone  = isNext ? levelCompleted(lvl.id - 1) : false;
+    const hasCoins  = isNext ? S.wallet >= lvl.cost : false;
+
+    const card = document.createElement('div');
+    card.className = 'level-card ' + (unlocked ? 'unlocked' : isNext ? 'next-up' : 'locked');
+
+    if (unlocked) {
+      card.innerHTML = `
+        <div class="level-num">${done ? '⭐' : lvl.emoji}</div>
+        <div class="level-label">Level ${lvl.id}</div>
+        <div class="level-times">${lvl.m}× table</div>
+        ${done
+          ? `<div class="level-progress-txt" style="color:#F1C40F">✅ Complete!</div>`
+          : showBar
+            ? `<div class="level-progress-bar"><div class="level-progress-fill" style="width:${progressPct}%"></div></div>
+               <div class="level-progress-txt">${correct}/${TOTAL_Q} correct</div>`
+            : ''
+        }`;
+      card.onclick = () => startQuiz(lvl.id);
+    } else if (isNext) {
+      const req1 = prevDone ? '✅ Level done' : `📚 ${(S.levelProgress[lvl.id-1]?.correctAnswered||0)}/${TOTAL_Q} correct`;
+      const req2 = hasCoins ? '✅ Coins ready' : `💰 $${lvl.cost - S.wallet} more`;
+      card.innerHTML = `
+        <div class="level-num">${lvl.emoji}</div>
+        <div class="level-label">Level ${lvl.id}</div>
+        <div class="req-row">${req1}</div>
+        <div class="req-row">${req2}</div>`;
+      card.onclick = () => tryUnlock(lvl);
+    } else {
+      card.innerHTML = `
+        <div class="lock-icon">🔒</div>
+        <div class="level-label">Level ${lvl.id}</div>
+        <span class="cost-badge">$${lvl.cost}</span>`;
+    }
+    grid.appendChild(card);
+  });
+}
+
+function levelCompleted(levelId) {
+  // A level is "completed" if its saved progress has correctAnswered >= TOTAL_Q
+  const p = S.levelProgress[levelId];
+  return p && (p.completed || (p.correctAnswered || 0) >= TOTAL_Q);
+}
+
+function tryUnlock(lvl) {
+  const prevCompleted = levelCompleted(lvl.id - 1);
+  const hasCoins      = S.wallet >= lvl.cost;
+
+  if (prevCompleted && hasCoins) {
+    updateWallet(-lvl.cost);
+    S.unlockedLevels.push(lvl.id);
+    save();
+    doConfetti(window.innerWidth/2, window.innerHeight/2);
+    showPopup({
+      emoji: lvl.emoji,
+      title: `Level ${lvl.id} Unlocked!`,
+      sub:   `You can now practice the ${lvl.m}× table!`,
+      earned: lvl.name + ' 🎉',
+      cls:   'result-card unlock-card',
+      btnTxt:'Start Playing! →',
+      btnFn: () => { hidePopup(); startQuiz(lvl.id); },
+    });
+    renderLevels();
+  } else if (!prevCompleted && !hasCoins) {
+    const need = lvl.cost - S.wallet;
+    showPopup({
+      emoji:'🔒', title:'Two things needed!',
+      sub:`Complete all 30 questions on Level ${lvl.id - 1} AND earn $${need} more.`,
+      earned:'Keep practicing! 💪',
+      btnTxt:"Let's practice!",
+      btnFn: () => { hidePopup(); startQuiz(Math.max(...S.unlockedLevels)); },
+    });
+  } else if (!prevCompleted) {
+    showPopup({
+      emoji:'📚', title:'Finish Level ' + (lvl.id - 1) + ' first!',
+      sub:`You need 30 correct answers on the ${LEVELS[lvl.id-2].m}× table to unlock this level.`,
+      earned:'You have enough MultiDollars — just finish the level! 💪',
+      btnTxt:'Go practice!',
+      btnFn: () => { hidePopup(); startQuiz(lvl.id - 1); },
+    });
+  } else {
+    // Has completion but not enough coins
+    const need = lvl.cost - S.wallet;
+    showPopup({
+      emoji:'💸', title:'Need More MultiDollars!',
+      sub:`You need $${need} more to unlock Level ${lvl.id}.`,
+      earned:'Level ' + (lvl.id-1) + ' complete ✅ — just keep earning!',
+      btnTxt:"Let's earn more!",
+      btnFn: () => { hidePopup(); startQuiz(Math.max(...S.unlockedLevels)); },
+    });
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   QUIZ STATE
+   ═══════════════════════════════════════════════ */
+let Q = {};  // quiz session object
+
+function startQuiz(levelId) {
+  const today = etDateString();
+  const saved = S.levelProgress[levelId];
+  // Restore today's correct-answer progress; wrong answers don't count toward completion
+  const resumeCorrect = (saved && saved.date === today) ? (saved.correctAnswered || 0) : 0;
+
+  Q = {
+    levelId,
+    level:          LEVELS.find(l => l.id === levelId),
+    correctAnswered: resumeCorrect,  // only correct answers count toward the 30
+    currentAns:     null,
+    currentM:       null,
+    currentN:       null,
+    isReview:       false,
+    hintUsed:       false,
+  };
+
+  // Show quiz screen (bypass showScreen to avoid nav highlight)
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('quizScreen').classList.add('active');
+
+  renderQuestion();
+}
+
+function goHome() { showScreen('home'); }
+
+/* ─── question renderer ─── */
+function renderQuestion() {
+  hidePopup();
+
+  // Round complete when 30 CORRECT answers reached
+  if (Q.correctAnswered >= TOTAL_Q) {
+    // Mark level as fully completed (persist beyond daily reset)
+    S.levelProgress[Q.levelId] = { correctAnswered: TOTAL_Q, date: etDateString(), completed: true };
+    save();
+    showRoundComplete();
+    return;
+  }
+
+  // Reset per-question flags
+  Q.hintUsed = false;
+
+  // Review slot: every 4th question position on level 2+
+  // Use correctAnswered as the slot index so wrong answers don't shift review slots
+  Q.isReview = (Q.level.id > 1) && (Q.correctAnswered % 4 === 3);
+
+  let m, n;
+  if (Q.isReview) {
+    const priors = LEVELS.filter(l => l.id < Q.level.id);
+    const pick   = priors[Math.floor(Math.random() * priors.length)];
+    m = pick.m;
+    n = Math.floor(Math.random() * 12) + 1;
+    document.getElementById('reviewBadge').style.display = 'inline-block';
+    document.getElementById('questionLabel').textContent = 'Review — What is...';
+  } else {
+    m = Q.level.m;
+    n = Math.floor(Math.random() * 12) + 1;
+    document.getElementById('reviewBadge').style.display = 'none';
+    document.getElementById('questionLabel').textContent = 'What is...';
+  }
+
+  Q.currentM   = m;
+  Q.currentN   = n;
+  Q.currentAns = m * n;
+
+  // Progress bar — based on correct answers only
+  const pct = (Q.correctAnswered / TOTAL_Q) * 100;
+  document.getElementById('quizBarFill').style.width = pct + '%';
+  document.getElementById('qLabel').textContent = `✅ ${Q.correctAnswered} / ${TOTAL_Q} correct`;
+
+  // Streak display
+  document.getElementById('streakCount').textContent = SESSION_STREAK;
+  const mult = streakMult(SESSION_STREAK);
+  const mb   = document.getElementById('multiplierBox');
+  const ddOn = S.powerups.doubleday > 0;
+  if (ddOn || mult > 1) {
+    const effectiveMult = mult * (ddOn ? 2 : 1);
+    mb.textContent = ddOn
+      ? `×${mult}×2🌟 =${effectiveMult}×`
+      : `×${mult} 💰`;
+    mb.classList.add('show');
+  } else {
+    mb.classList.remove('show');
+  }
+
+  // Reward hint — shows what this question pays if answered correctly
+  // Uses SESSION_STREAK + 1 (what streak will be after a correct answer)
+  const previewReward = computeReward(SESSION_STREAK + 1, S.powerups.doubleday);
+  const ddActive = S.powerups.doubleday > 0;
+  const nextMult = streakMult(SESSION_STREAK + 1);
+  let hintExtra = '';
+  if (ddActive && nextMult > 1) hintExtra = ` (×${nextMult} streak + ×2 Double Day!)`;
+  else if (ddActive)            hintExtra = ` (×2 Double Day! ${S.powerups.doubleday} left)`;
+  else if (nextMult > 1)        hintExtra = ` (×${nextMult} streak bonus!)`;
+  document.getElementById('rewardHint').textContent = `✓ Correct = +$${previewReward}` + hintExtra;
+
+  // Question text
+  document.getElementById('questionText').innerHTML = `<span>${m}</span> × ${n}`;
+
+  // Choices
+  const choices = makeChoices(Q.currentAns, m);
+  const grid    = document.getElementById('choicesGrid');
+  grid.innerHTML = '';
+  choices.forEach(val => {
+    const btn = document.createElement('button');
+    btn.className   = 'choice-btn';
+    btn.textContent = val;
+    btn.onclick     = (e) => handleChoice(val, btn, e);
+    grid.appendChild(btn);
+  });
+
+  // Refresh powerup bar
+  refreshPowerupBar();
+}
+
+function streakMult(streak) {
+  // 0-9 → ×1, 10-19 → ×2, 20-29 → ×3, …
+  return Math.floor(streak / 10) + 1;
+}
+
+function computeReward(streak, ddCharges) {
+  // $5 × streak_multiplier × (2 if double day active)
+  // streak and ddCharges are passed explicitly so the caller controls
+  // exactly which values are used (pre-increment, pre-decrement)
+  const sm = streakMult(streak);
+  const dd = ddCharges > 0 ? 2 : 1;
+  return 5 * sm * dd;
+}
+
+function makeChoices(correct, multiplier) {
+  const set = new Set([correct]);
+  let attempts = 0;
+  while (set.size < 4 && attempts < 80) {
+    attempts++;
+    const sign   = Math.random() < .5 ? 1 : -1;
+    const offset = (Math.floor(Math.random() * 5) + 1) * (Math.random() < .6 ? multiplier : 1);
+    const fake   = correct + sign * offset;
+    if (fake > 0 && fake !== correct) set.add(fake);
+  }
+  // hard fallback
+  for (let f = 1; set.size < 4; f++) if (f !== correct) set.add(f);
+  return [...set].sort(() => Math.random() - .5);
+}
+
+function refreshPowerupBar() {
+  const hints = S.powerups.hint || 0;
+  const hBtn  = document.getElementById('hintBtn');
+  const hCnt  = document.getElementById('hintCount');
+  hCnt.textContent = hints > 0 ? `(${hints})` : '';
+  hBtn.disabled = (hints === 0 || Q.hintUsed);
+  hBtn.className = 'pu-btn' + (Q.hintUsed ? ' hint-used' : '');
+}
+
+function useHint() {
+  if ((S.powerups.hint || 0) === 0 || Q.hintUsed) return;
+
+  // Find all wrong-answer buttons that haven't been greyed yet
+  const wrongBtns = [...document.querySelectorAll('.choice-btn')]
+    .filter(b => +b.textContent !== Q.currentAns && !b.classList.contains('greyed') && !b.classList.contains('wrong') && !b.classList.contains('correct'));
+
+  if (wrongBtns.length === 0) return;  // nothing to grey (shouldn't happen)
+
+  // Pick one at random and grey it out
+  const pick = wrongBtns[Math.floor(Math.random() * wrongBtns.length)];
+  pick.classList.add('greyed');
+  pick.onclick = null;
+
+  S.powerups.hint--;
+  Q.hintUsed = true;
+  save();
+  refreshPowerupBar();
+}
+
+
+function handleChoice(val, btn, e) {
+  const correct = (val === Q.currentAns);
+
+  if (correct) {
+    // Lock all buttons
+    document.querySelectorAll('.choice-btn').forEach(b => b.onclick = null);
+
+    btn.classList.add('correct');
+
+    // Compute reward BEFORE incrementing streak and BEFORE decrementing doubleday
+    // so it uses: streak+1 (what it will be after this answer) and current dd count
+    const newStreak = SESSION_STREAK + 1;
+    const earned    = computeReward(newStreak, S.powerups.doubleday);
+
+    // Now apply the streak increment
+    SESSION_STREAK = newStreak;
+    S.stats.answered++;
+    S.stats.correct++;
+    if (SESSION_STREAK > S.stats.highStreak) S.stats.highStreak = SESSION_STREAK;
+
+    // Consume one double-day charge AFTER computing reward
+    if (S.powerups.doubleday > 0) S.powerups.doubleday--;
+
+    updateWallet(earned, e.clientX, e.clientY);
+
+    // Only correct answers count as progress
+    Q.correctAnswered++;
+
+    // Speed bonus check — 5 correct answers within 20 seconds
+    const now = Date.now();
+    correctTimestamps.push(now);
+    correctTimestamps = correctTimestamps.filter(t => now - t <= SPEED_WINDOW_MS);
+    if (correctTimestamps.length >= SPEED_COUNT) {
+      correctTimestamps = [];
+      updateWallet(SPEED_BONUS, e.clientX, e.clientY);
+      showSpeedBanner();
+    }
+
+    // Save progress (correct count only; never overwrite a completed level)
+    const alreadyDone = S.levelProgress[Q.levelId] && S.levelProgress[Q.levelId].completed;
+    if (!alreadyDone) {
+      S.levelProgress[Q.levelId] = { correctAnswered: Q.correctAnswered, date: etDateString() };
+    }
+    save();
+
+    setTimeout(() => {
+      const sm = streakMult(SESSION_STREAK);
+      const ddWasActive = earned > 5 * sm;  // if dd was active, earned > base streak reward
+      let earnedLabel = `+$${earned}`;
+      if (S.powerups.doubleday > 0 || ddWasActive) {
+        // Show breakdown: e.g. "+$40  (×4 streak × ×2 Double Day)"
+        earnedLabel += ddWasActive
+          ? ` (×${sm} streak × ×2 Day! ${S.powerups.doubleday} left)`
+          : sm > 1 ? ` (×${sm} streak!)` : ' MultiDollars!';
+      } else {
+        earnedLabel += sm > 1 ? ` (×${sm} streak!)` : ' MultiDollars!';
+      }
+      showPopup({
+        emoji: '✅',
+        title: ['Amazing! 🎉','You got it! ⭐','Brilliant! 💫','Perfect! 🌟','On fire! 🔥'][Math.floor(Math.random()*5)],
+        sub:   `${Q.currentM} × ${Q.currentN} = ${Q.currentAns}`,
+        earned: earnedLabel,
+        btnTxt: Q.correctAnswered >= TOTAL_Q ? 'See Results 🏁' : 'Next Question →',
+        btnFn:  renderQuestion,
+      });
+    }, 380);
+
+  } else {
+    // Wrong answer — no progress made, but still counts as a stat
+    btn.classList.add('wrong');
+    S.stats.answered++;
+
+    if (S.powerups.shield > 0) {
+      // Burn one shield — streak preserved, question stays open for retry
+      S.powerups.shield--;
+      save();
+      btn.onclick = null;
+      refreshPowerupBar();
+
+      setTimeout(() => {
+        showPopup({
+          emoji: '🛡️',
+          title: 'Shield activated!',
+          sub:   `${Q.currentM} × ${Q.currentN} = ?  (try again!)`,
+          earned: `Streak preserved! Shields left: ${S.powerups.shield}`,
+          btnTxt: 'Try Again →',
+          btnFn: () => {
+            hidePopup();
+            document.querySelectorAll('.choice-btn:not(.wrong):not(.greyed)').forEach(b => {
+              const bVal = +b.textContent;
+              b.onclick = (ev) => handleChoice(bVal, b, ev);
+            });
+          },
+        });
+      }, 420);
+
+    } else {
+      // No shield — lock everything, reveal answer, move to next question
+      // Wrong answer does NOT increment correctAnswered
+      document.querySelectorAll('.choice-btn').forEach(b => b.onclick = null);
+      document.querySelectorAll('.choice-btn').forEach(b => {
+        if (+b.textContent === Q.currentAns) b.classList.add('correct');
+      });
+      SESSION_STREAK = 0;
+      correctTimestamps = [];
+
+      // Don't save progress here — wrong answer doesn't change correctAnswered
+      save();
+
+      setTimeout(() => {
+        showPopup({
+          emoji: '❌',
+          title: 'Not quite!',
+          sub:   `${Q.currentM} × ${Q.currentN} = ${Q.currentAns}`,
+          earned: 'Wrong answers don\'t count toward progress 😅',
+          btnTxt: Q.correctAnswered >= TOTAL_Q ? 'See Results 🏁' : 'Try Next →',
+          btnFn:  renderQuestion,
+        });
+      }, 480);
+    }
+  }
+}
+
+function showSpeedBanner() {
+  const el = document.createElement('div');
+  el.className   = 'speed-banner';
+  el.textContent = `⚡ Speed Bonus! +$${SPEED_BONUS}`;
+  document.body.appendChild(el);
+  setTimeout(() => {
+    el.style.transition = 'opacity .5s';
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 600);
+  }, 2000);
+}
+
+/* ═══════════════════════════════════════════════
+   ROUND COMPLETE
+   ═══════════════════════════════════════════════ */
+function showRoundComplete() {
+  doConfetti(window.innerWidth/2, 300);
+  showPopup({
+    emoji: '🏁',
+    title: 'Level Complete!',
+    sub:   `30 correct answers on ${Q.level.name}! Session streak: ${SESSION_STREAK} 🔥`,
+    earned:`Wallet: $${S.wallet} 💰`,
+    btnTxt:'Back to Map 🗺️',
+    btnFn: () => { hidePopup(); goHome(); },
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   POPUP SYSTEM
+   ═══════════════════════════════════════════════ */
+function showPopup({emoji='', title='', sub='', earned='', cls='result-card', btnTxt='OK', btnFn=null}) {
+  document.getElementById('rEmoji').textContent  = emoji;
+  document.getElementById('rTitle').textContent  = title;
+  document.getElementById('rSub').textContent    = sub;
+  document.getElementById('rEarned').textContent = earned;
+  document.getElementById('resultCard').className = cls;
+  const btn = document.getElementById('rBtn');
+  btn.textContent = btnTxt;
+  btn.onclick = btnFn || hidePopup;
+  document.getElementById('overlay').classList.add('show');
+}
+
+function hidePopup() {
+  document.getElementById('overlay').classList.remove('show');
+}
+
+/* ═══════════════════════════════════════════════
+   STORE
+   ═══════════════════════════════════════════════ */
+function renderStore() {
+  const c = document.getElementById('storeItems');
+  c.innerHTML = '';
+
+  // Themes
+  const tHead = document.createElement('div');
+  tHead.className = 'store-section-title';
+  tHead.textContent = '🎨 Themes';
+  c.appendChild(tHead);
+
+  THEMES.forEach(t => {
+    const owned  = S.ownedThemes.includes(t.id);
+    const active = S.activeTheme === t.id;
+
+    const row = document.createElement('div');
+    row.className = 'store-item' + (active ? ' active-theme' : owned ? ' owned' : '');
+
+    let btnHTML;
+    if (active)      btnHTML = `<button class="store-btn active-tag">✓ Active</button>`;
+    else if (owned)  btnHTML = `<button class="store-btn equip-tag">Equip</button>`;
+    else             btnHTML = `<button class="store-btn">$${t.price}</button>`;
+
+    row.innerHTML = `
+      <div class="store-icon">${t.emoji}</div>
+      <div class="store-info">
+        <div class="store-name">${t.name} Theme</div>
+        <div class="store-desc">${t.desc}</div>
+      </div>
+      ${btnHTML}`;
+
+    const btn = row.querySelector('button');
+    if (active) {
+      // no-op
+    } else if (owned) {
+      btn.onclick = () => equipTheme(t.id);
+    } else {
+      btn.onclick = () => buyTheme(t);
+    }
+    c.appendChild(row);
+  });
+
+  // Power-ups
+  const pHead = document.createElement('div');
+  pHead.className = 'store-section-title';
+  pHead.style.marginTop = '16px';
+  pHead.textContent = '⚡ Power-ups';
+  c.appendChild(pHead);
+
+  POWERUPS.forEach(pu => {
+    const count = S.powerups[pu.id] || 0;
+    const row   = document.createElement('div');
+    row.className = 'store-item';
+    row.innerHTML = `
+      <div class="store-icon">${pu.emoji}</div>
+      <div class="store-info">
+        <div class="store-name">${pu.name}${count > 0 ? ' (' + count + ')' : ''}</div>
+        <div class="store-desc">${pu.desc}</div>
+      </div>
+      <button class="store-btn">$${pu.price}</button>`;
+    row.querySelector('button').onclick = () => buyPowerup(pu);
+    c.appendChild(row);
+  });
+}
+
+function equipTheme(id) {
+  S.activeTheme = id;
+  save();
+  applyTheme(id);
+  renderStore();
+}
+
+function buyTheme(t) {
+  if (S.wallet < t.price) { showNotEnough(t.price); return; }
+  updateWallet(-t.price);
+  S.ownedThemes.push(t.id);
+  save();
+  equipTheme(t.id);
+  doConfetti(window.innerWidth/2, 300);
+  showPopup({
+    emoji:t.emoji, title:'Theme Unlocked!',
+    sub:`${t.name} Theme is now active!`,
+    earned:`Remaining: $${S.wallet}`,
+    btnTxt:'Sweet! 🎉', btnFn:hidePopup,
+  });
+}
+
+function buyPowerup(pu) {
+  if (S.wallet < pu.price) { showNotEnough(pu.price); return; }
+  updateWallet(-pu.price);
+  S.powerups[pu.id] = (S.powerups[pu.id] || 0) + (pu.id === 'doubleday' ? 20 : 1);
+  save();
+  renderStore();
+  showPopup({
+    emoji:pu.emoji, title:'Purchased!',
+    sub:`You now have: ${pu.name}`,
+    earned:`Remaining: $${S.wallet}`,
+    btnTxt:'Sweet! 🎉', btnFn:hidePopup,
+  });
+}
+
+function showNotEnough(price) {
+  showPopup({
+    emoji:'💸', title:'Not enough!',
+    sub:`You need $${price - S.wallet} more.`,
+    earned:'Keep answering questions!',
+    btnTxt:'OK!', btnFn:hidePopup,
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   STATS
+   ═══════════════════════════════════════════════ */
+function renderStats() {
+  const s   = S.stats;
+  const acc = s.answered > 0 ? Math.round((s.correct / s.answered) * 100) : 0;
+  const items = [
+    {v:s.answered,              l:'Questions Answered'},
+    {v:s.correct,               l:'Correct Answers'},
+    {v:acc+'%',                 l:'Accuracy'},
+    {v:'$'+s.earned,            l:'Total Earned'},
+    {v:s.highStreak+' 🔥',     l:'Best Streak'},
+    {v:S.unlockedLevels.length+' / 12', l:'Levels Unlocked'},
+  ];
+  const grid = document.getElementById('statsGrid');
+  grid.innerHTML = '';
+  items.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'stat-card';
+    card.innerHTML = `<div class="stat-val">${item.v}</div><div class="stat-label">${item.l}</div>`;
+    grid.appendChild(card);
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   INIT — show login screen
+   ═══════════════════════════════════════════════ */
+renderLoginScreen();
+// App screens stay hidden until login completes
+</script>
+</body>
+</html>
